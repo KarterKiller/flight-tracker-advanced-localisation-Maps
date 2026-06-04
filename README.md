@@ -29,7 +29,7 @@ OpenSky API (GPS) → MuleSoft → Salesforce Flight__c → Apex → LWC + Googl
 - ✅ Live KPI Dashboard (Total, In Flight, On Ground, Delayed)
 - ✅ Advanced filtering (search, company, status)
 - ✅ Dynamic sorting by column
-- ✅ Pagination
+- ✅ Pagination.
 - ✅ Dark mode Apple-style UI
 - ✅ Automatic Work Order creation when flight departs
 - ✅ Custom Push Notifications (mobile + desktop)
