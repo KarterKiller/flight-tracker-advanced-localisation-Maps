@@ -1,0 +1,162 @@
+<template>
+    <div class="main-card">
+        
+        <!-- HEADER -->
+        <div class="tracker-header">
+            <h1 class="tracker-title">✈️ Flight Tracker</h1>
+            <p class="tracker-subtitle">Real-time flights over Geneva / Annemasse region</p>
+        </div>
+
+        <!-- KPI DASHBOARD -->
+        <div class="kpi-container">
+            <div class="kpi-card kpi-total">
+                <p class="kpi-number">{totalFlights}</p>
+                <p class="kpi-label">Total Flights</p>
+            </div>
+            <div class="kpi-card kpi-flight">
+                <p class="kpi-number">{inFlightCount}</p>
+                <p class="kpi-label">In Flight ✈️</p>
+            </div>
+            <div class="kpi-card kpi-ground">
+                <p class="kpi-number">{onGroundCount}</p>
+                <p class="kpi-label">On Ground 🛬</p>
+            </div>
+            <div class="kpi-card kpi-delayed">
+                <p class="kpi-number">{delayedCount}</p>
+                <p class="kpi-label">Delayed ⚠️</p>
+            </div>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="filters-container">
+            <div>
+                <label class="filter-label">Search</label>
+                <div class="search-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input 
+                        type="text"
+                        class="search-input"
+                        placeholder="ex: AF1234, EK789..."
+                        value={searchTerm}
+                        oninput={handleSearch}/>
+                </div>
+            </div>
+            <div>
+                <label class="filter-label">Company</label>
+                <select class="filter-select" onchange={handleCompanyFilter}>
+                    <template for:each={companyOptions} for:item="opt">
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    </template>
+                </select>
+            </div>
+            <div>
+                <label class="filter-label">Status</label>
+                <select class="filter-select" onchange={handleStatusFilter}>
+                    <template for:each={statusOptions} for:item="opt">
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    </template>
+                </select>
+            </div>
+            <div>
+                <button class="reset-btn" onclick={resetFilters}>✕ Reset</button>
+            </div>
+        </div>
+
+        <!-- COUNTER -->
+        <p class="results-counter"><span>{filteredCount}</span> flight(s) found</p>
+
+        <!-- MAIN CONTENT : TABLE + MAP -->
+        <div class="content-grid">
+
+            <!-- TABLE -->
+            <div class="table-section">
+                <div class="table-container">
+                    <template if:true={hasFlights}>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th onclick={handleSortFlightNumber}>Flight ↕</th>
+                                    <th onclick={handleSortCompany}>Company ↕</th>
+                                    <th>Aircraft</th>
+                                    <th>Origin</th>
+                                    <th>Destination</th>
+                                    <th onclick={handleSortDate}>Date ↕</th>
+                                    <th>Arrival</th>
+                                    <th onclick={handleSortDelay}>Delay ↕</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={paginatedFlights} for:item="flight">
+                                    <tr key={flight.Id} 
+                                        class={flight.rowClass}
+                                        onclick={handleRowClick}
+                                        data-id={flight.Id}>
+                                        <td><span class="flight-number">{flight.FlightNumber__c}</span></td>
+                                        <td>{flight.Compagny__c}</td>
+                                        <td>{flight.Aircraft_type__c}</td>
+                                        <td>{flight.Origin__c}</td>
+                                        <td>{flight.Destination__c}</td>
+                                        <td>{flight.DepartureDate__c}</td>
+                                        <td>{flight.ArrivalTime__c}</td>
+                                        <td>
+                                            <template if:true={flight.Delay__c}>
+                                                <span class="status-badge status-ground">{flight.Delay__c} min</span>
+                                            </template>
+                                            <template if:false={flight.Delay__c}>
+                                                <span class="status-badge status-flight">On time</span>
+                                            </template>
+                                        </td>
+                                        <td>
+                                            <span class={flight.statusClass}>
+                                                {flight.Status__c}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+
+                        <!-- PAGINATION -->
+                        <div class="pagination">
+                            <button class="page-btn" onclick={previousPage} disabled={isFirstPage}>
+                                ← Previous
+                            </button>
+                            <p class="page-info">
+                                Page <span>{currentPage}</span> / <span>{totalPages}</span>
+                            </p>
+                            <button class="page-btn" onclick={nextPage} disabled={isLastPage}>
+                                Next →
+                            </button>
+                        </div>
+                    </template>
+
+                    <template if:false={hasFlights}>
+                        <div class="no-results">
+                            <p class="no-results-icon">🔍</p>
+                            <p>No flights found matching your filters.</p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- MAP -->
+<div class="map-section">
+    <div class="map-header">
+        <h3 class="map-title">🗺️ Live Map</h3>
+        <p class="map-subtitle">Geneva / Annemasse region</p>
+    </div>
+    <iframe 
+    class="map-container"
+    src={mapUrl}
+    frameborder="0"
+    scrolling="no"
+    title="Flight Map"
+    sandbox="allow-scripts allow-same-origin allow-popups">
+</iframe>
+</div>
+
+        </div>
+
+    </div>
+</template>

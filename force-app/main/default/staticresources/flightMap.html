@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { width: 100%; height: 500px; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script>
+        let map;
+        let markers = [];
+
+        function initMap() {
+            map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 8,
+                center: { lat: 46.2044, lng: 6.1432 },
+                styles: [
+                    { elementType: 'geometry', stylers: [{ color: '#1a1a2e' }] },
+                    { elementType: 'labels.text.fill', stylers: [{ color: '#8ec3b9' }] },
+                    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f3460' }] },
+                    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#304a7d' }] }
+                ]
+            });
+
+            // Ecoute les messages du LWC parent
+window.addEventListener('message', function(event) {
+    console.log('MAP RECEIVED:', event.data);
+    if (event.data && event.data.type === 'updateFlights') {
+        updateMarkers(event.data.flights);
+    }
+    if (event.data && event.data.type === 'focusFlight') {
+        const flight = event.data.flight;
+        if (flight && flight.latitude && flight.longitude) {
+            map.panTo({ lat: parseFloat(flight.latitude), lng: parseFloat(flight.longitude) });
+            map.setZoom(10);
+        }
+    }
+});
+        }
+
+        const airports = {
+            'GVA': { lat: 46.2381, lng: 6.1089, name: 'Geneva' },
+            'CDG': { lat: 49.0097, lng: 2.5479, name: 'Paris CDG' },
+            'LHR': { lat: 51.4775, lng: -0.4614, name: 'London Heathrow' },
+            'DXB': { lat: 25.2532, lng: 55.3657, name: 'Dubai' },
+            'JFK': { lat: 40.6413, lng: -73.7781, name: 'New York JFK' },
+            'AMS': { lat: 52.3105, lng: 4.7683, name: 'Amsterdam' },
+            'BCN': { lat: 41.2974, lng: 2.0833, name: 'Barcelona' }
+        };
+
+    function updateMarkers(flights) {
+    markers.forEach(m => m.setMap(null));
+    markers = [];
+
+    flights.forEach(flight => {
+        const position = (flight.Location__Latitude__s && flight.Location__Longitude__s)
+            ? { lat: parseFloat(flight.Location__Latitude__s), lng: parseFloat(flight.Location__Longitude__s) }
+            : airports[flight.Origin__c];
+
+        const destination = airports[flight.Destination__c];
+        const isInFlight = flight.Status__c && flight.Status__c.includes('Flight');
+
+        if (position) {
+            const marker = new google.maps.Marker({
+                position: position,
+                map: map,
+                title: flight.FlightNumber__c,
+                icon: {
+                    url: isInFlight
+                        ? 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><text y="24" font-size="24">✈️</text></svg>')
+                        : 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8" fill="#ff9f0a" stroke="white" stroke-width="2"/></svg>'),
+                    scaledSize: new google.maps.Size(30, 30)
+                }
+            });
+
+            const infoWindow = new google.maps.InfoWindow({
+                content: `
+                    <div style="background:#1a1a2e;color:white;padding:10px;border-radius:8px">
+                        <strong>${flight.FlightNumber__c}</strong><br/>
+                        ${flight.Compagny__c || ''}<br/>
+                        ${flight.Origin__c} → ${flight.Destination__c || 'Unknown'}<br/>
+                        <span style="color:${isInFlight ? '#30d158' : '#ff9f0a'}">${flight.Status__c || ''}</span>
+                        ${flight.Location__Latitude__s ? '<br/>📍 GPS' : ''}
+                    </div>
+                `
+            });
+
+            marker.addListener('click', () => infoWindow.open(map, marker));
+            markers.push(marker);
+
+            if (isInFlight && destination) {
+                const line = new google.maps.Polyline({
+                    path: [position, destination],
+                    geodesic: true,
+                    strokeColor: '#0a84ff',
+                    strokeOpacity: 0.6,
+                    strokeWeight: 2,
+                    icons: [{
+                        icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW },
+                        offset: '50%'
+                    }]
+                });
+                line.setMap(map);
+                markers.push(line);
+            }
+        }
+    });
+}
+    </script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDWGpgCQJYABXl5kKR5IFlB84X_cQXRiM0&callback=initMap" async defer></script>
+</body>
+</html>
